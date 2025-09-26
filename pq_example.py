@@ -19,4 +19,5 @@ if __name__ == '__main__':
         entry += 1
 
     while a.qsize() != 0:
-        print(a.get())
+        state = a.get()[2]
+        print(state)

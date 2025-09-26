@@ -18,51 +18,134 @@ def random_search(problem: Problem) -> list[str]:
             break
         # Pick a neighbor at random to become the new current node.
         curr_node = random.choice(neighbors)
-    # See get_path() documentation for how it recreates the path
-    # from the current node and expand for what information is
-    # baked into each node.
     path = Node.path_actions(curr_node)
     return path
 
 def breadth_first_search(problem: Problem) -> list[str]:
     """Implements early-goal test BFS"""
     #TODO Implement this method.
-    return random_search(problem)
+    initial_state = problem.initial_state
+    curr_node = Node(initial_state)
+    if problem.is_goal(curr_node.state):
+        return Node.path_actions(curr_node)
+    frontier = collections.deque([curr_node])
+    reached = {problem.initial_state}
+    while frontier:
+        node = frontier.popleft()
+        for child in Node.expand(node, problem):
+            s = child.state
+            if problem.is_goal(s):
+                return Node.path_actions(child)
+            if s not in reached:
+                reached.add(s)
+                frontier.append(child)
+    return []
 
 def depth_limited_search(problem: Problem, limit:int) -> list[str]:
     """Implements depth-limited DFS"""
     #TODO Implement this method.
-    return random_search(problem)
+    initial_state = problem.initial_state
+    curr_node = Node(initial_state)
+    frontier = collections.deque([curr_node])
+    while frontier:
+        node = frontier.pop()
+        if problem.is_goal(node.state):
+            return Node.path_actions(node)
+        if node.depth < limit and not Node.is_cycle(node):
+            for child in Node.expand(node, problem):
+                frontier.append(child)
+    return []
 
 def depth_first_search(problem: Problem) -> list[str]:
     """Implements DFS by using depth-limited DFS with
     a very large (i.e., infinite) limit."""
     #TODO Implement this method. Use sys.maxsizve for the very large value.
-    return random_search(problem)
+    return depth_limited_search(problem, sys.maxsize)
 
 def iterative_deepening(problem: Problem) -> list[str]:
     """Implements Iterative Deepening by using depth-limited DFS."""
     #TODO Implement this method.
-    return random_search(problem)
+    for depth in range(sys.maxsize):
+        result = depth_limited_search(problem, depth)
+        if result:
+            return result
+    return []
+
 
 def uniform_search(problem: Problem) -> list[str]:
     """Implements Uniform Search by hardcoding the frontier behavior of best-first search as
     a priority queue that uses the path_cost of a node as its priority.
     """
     #TODO Implement this method. Look at pq_example.py for how to use a priority queue.
-    return random_search(problem)
+    initial_state = problem.initial_state
+    curr_node = Node(initial_state)
+    frontier = PriorityQueue()
+    reached = {initial_state: curr_node}
+    entry = 0
+    frontier.put((curr_node.path_cost, entry, curr_node))
+    while frontier.qsize() != 0:
+        node = frontier.get()[2]
+        if problem.is_goal(node.state):
+            return Node.path_actions(node)
+        for child in Node.expand(node, problem):
+            s = child.state
+            if s not in reached or child.path_cost < reached[s].path_cost:
+                reached[s] = child
+                entry += 1
+                frontier.put((child.path_cost, entry, child))
+    return []
 
 def astar_search(problem: Problem) -> list[str]:
     """Implements A* Search."""
     #TODO Implement this method. Make sure you implement the heuristic methods h() in
     # DustMaze before running the dust maze tests.
-    return random_search(problem)
+    # Base Priority Queue on f(n) below instead of the path cost
+    #  f(n) = g(n) + h(n)
+    # g(n) can be the entry value here for number of steps taken
+    initial_state = problem.initial_state
+    curr_node = Node(initial_state)
+    frontier = PriorityQueue()
+    reached = {initial_state: curr_node}
+    entry = 0
+    f = entry + problem.h(curr_node.state)
+    frontier.put((f, entry, curr_node))
+    while frontier.qsize() != 0:
+        node = frontier.get()[2]
+        if problem.is_goal(node.state):
+            return Node.path_actions(node)
+        for child in Node.expand(node, problem):
+            s = child.state
+            if s not in reached or child.path_cost < reached[s].path_cost:
+                reached[s] = child
+                entry += 1
+                f = entry + problem.h(child.state)
+                frontier.put((f, entry, child))
+    return []
 
 def greedy_search(problem: Problem) -> list[str]:
     """Implements Greedy Search."""
     #TODO Implement this method. Make sure you implement the heuristic methods h() in
     # DustMaze before running the dust maze tests.
-    return random_search(problem)
+    # This one just use f(n) = h(n), no need for g(n)
+    initial_state = problem.initial_state
+    curr_node = Node(initial_state)
+    frontier = PriorityQueue()
+    reached = {initial_state: curr_node}
+    entry = 0
+    f = problem.h(curr_node.state)
+    frontier.put((f, entry, curr_node))
+    while frontier.qsize() != 0:
+        node = frontier.get()[2]
+        if problem.is_goal(node.state):
+            return Node.path_actions(node)
+        for child in Node.expand(node, problem):
+            s = child.state
+            if s not in reached or child.path_cost < reached[s].path_cost:
+                reached[s] = child
+                entry += 1
+                f = problem.h(child.state)
+                frontier.put((f, entry, child))
+    return []
 
 class DustMaze(MazeNavigation):
     """
@@ -117,4 +200,5 @@ class DustMaze(MazeNavigation):
         # number of Dust objects left
         #TODO: Create a heuristic for the DustMaze problem. If you
         # get stuck please come talk to me
-        return 1
+        num_dust = len(curr_state) - 1
+        return num_dust
